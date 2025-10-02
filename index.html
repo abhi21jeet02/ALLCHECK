@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modern Digital Check Sheet Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * {margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+  body {background: linear-gradient(135deg, #f5f7fa, #c3cfe2); color:#333;}
+  .container {max-width:1200px;margin:50px auto;padding:20px;}
+  h1 {text-align:center;margin-bottom:40px;font-weight:600;}
+  .cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;}
+  .card {background:#fff;padding:30px;border-radius:16px;box-shadow:0 10px 20px rgba(0,0,0,0.1);cursor:pointer;transition:all 0.4s ease;display:flex;align-items:center;justify-content:center;}
+  .card:hover {transform:translateY(-8px) scale(1.03);box-shadow:0 15px 25px rgba(0,0,0,0.15);}
+  .card h2 {text-align:center;font-weight:600;}
+
+  .form-container {max-width:700px;margin:50px auto;background:#fff;padding:30px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.1);display:none;transition:all 0.5s ease;}
+  .form-container h2 {margin-bottom:20px;font-weight:600;text-align:center;}
+
+  .progress-bar-container {width:100%;background:#e0e0e0;border-radius:12px;height:12px;margin-bottom:30px;overflow:hidden;}
+  .progress-bar {height:12px;width:0%;background:#4CAF50;border-radius:12px;transition:width 0.4s ease;}
+
+  .checkpoint-card {background:#f9f9f9;padding:20px;margin-bottom:15px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 5px 15px rgba(0,0,0,0.05);transition:all 0.3s ease;}
+  .checkpoint-card:hover {transform:scale(1.02);box-shadow:0 8px 20px rgba(0,0,0,0.1);}
+  .checkpoint-info {flex:1;margin-left:15px;}
+  .checkpoint-comment {width:100%;margin-top:8px;padding:6px 10px;border:1px solid #ccc;border-radius:8px;}
+
+  /* Toggle switch */
+  .switch {position: relative;display:inline-block;width:50px;height:28px;}
+  .switch input {opacity:0;width:0;height:0;}
+  .slider {position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;transition:.4s;border-radius:28px;}
+  .slider:before {position:absolute;content:"";height:22px;width:22px;left:3px;bottom:3px;background:white;transition:.4s;border-radius:50%;}
+  input:checked + .slider {background:#4CAF50;}
+  input:checked + .slider:before {transform:translateX(22px);}
+
+  .submit-btn {background:#4CAF50;color:#fff;padding:12px 20px;border:none;border-radius:12px;cursor:pointer;font-weight:600;width:100%;transition:0.3s;margin-top:20px;}
+  .submit-btn:hover {background:#45a049;}
+  .success-msg {text-align:center;color:#4CAF50;font-weight:600;margin-top:15px;display:none;}
+  .back-btn {margin-top:20px;background:#2196F3;color:#fff;padding:10px 15px;border:none;border-radius:12px;cursor:pointer;transition:0.3s;}
+  .back-btn:hover {background:#1976d2;}
+</style>
+</head>
+<body>
+<div class="container" id="dashboard">
+  <h1>Check Sheet Portal</h1>
+  <div class="cards">
+    <div class="card" onclick="openForm('Daily 5S Check Sheet')"><h2>Daily 5S Check Sheet</h2></div>
+    <div class="card" onclick="openForm('Lift Operation Check Sheet')"><h2>Lift Operation Check Sheet</h2></div>
+    <div class="card" onclick="openForm('Dock Leveler Check Sheet')"><h2>Dock Leveler Check Sheet</h2></div>
+  </div>
+</div>
+
+<div class="form-container" id="formContainer">
+  <h2 id="formTitle">Check Sheet Form</h2>
+  <div class="progress-bar-container"><div class="progress-bar" id="progressBar"></div></div>
+  <div id="checkpoints"></div>
+  <button class="submit-btn" onclick="submitForm()">Submit</button>
+  <div class="success-msg" id="successMsg">Submitted Successfully!</div>
+  <button class="back-btn" onclick="backToDashboard()">Back to Dashboard</button>
+</div>
+
+<script>
+const dummyCheckpoints = ['Checkpoint 1','Checkpoint 2','Checkpoint 3','Checkpoint 4','Checkpoint 5'];
+let currentSheet = '';
+
+function openForm(sheetName) {
+  currentSheet = sheetName;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('formContainer').style.display = 'block';
+  document.getElementById('formTitle').innerText = sheetName;
+  const cpContainer = document.getElementById('checkpoints');
+  cpContainer.innerHTML = '';
+  dummyCheckpoints.forEach((cp,i) => {
+    cpContainer.innerHTML += `
+      <div class='checkpoint-card'>
+        <div class='checkpoint-info'>${cp}<input type='text' placeholder='Add note...' class='checkpoint-comment'></div>
+        <label class='switch'><input type='checkbox' onchange='updateProgress()'><span class='slider'></span></label>
+      </div>
+    `;
+  });
+  updateProgress();
+}
+
+function backToDashboard() {
+  document.getElementById('formContainer').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  document.getElementById('successMsg').style.display = 'none';
+}
+
+function updateProgress() {
+  const total = dummyCheckpoints.length;
+  const checked = document.querySelectorAll('.checkpoint-card input[type="checkbox"]:checked').length;
+  const percent = (checked/total)*100;
+  document.getElementById('progressBar').style.width = percent + '%';
+}
+
+function submitForm() {
+  const checkpoints = [];
+  document.querySelectorAll('.checkpoint-card').forEach(card => {
+    const name = card.querySelector('.checkpoint-info').innerText.split('\n')[0];
+    const note = card.querySelector('.checkpoint-comment').value;
+    const status = card.querySelector('input[type="checkbox"]').checked ? "Yes" : "No";
+    checkpoints.push({name, status, note});
+  });
+
+  const sheetUrls = {
+    "Daily 5S Check Sheet":"https://script.google.com/macros/s/AKfycbw5JO1Lc39Xom3rOZzJ2gnV6k3n9pduHXnHAoNTSCOqb8H4t4qu0iaA4obSgrduQ6O4aA/exec",
+    "Lift Operation Check Sheet": "YOUR_WEBAPP_URL_FOR_LIFT",
+    "Dock Leveler Check Sheet": "YOUR_WEBAPP_URL_FOR_DOCK"
+  };
+
+  fetch(sheetUrls[currentSheet], {
+    method: "POST",
+    body: JSON.stringify({checkpoints}),
+    headers: {"Content-Type": "application/json"}
+  })
+  .then(res => res.text())
+  .then(res => {
+    document.getElementById('successMsg').style.display = 'block';
+    setTimeout(backToDashboard, 1500);
+  })
+  .catch(err => alert("Error: " + err));
+}
+
+</script>
+</body>
+</html>
